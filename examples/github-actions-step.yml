@@ -1,0 +1,60 @@
+# Wiring pattern: log_claude_usage inside a GitHub Actions workflow step.
+#
+# Use this if you run Claude Code GitHub Actions or any `claude -p` call from
+# CI. After the 2026-06-15 billing change, these workflows draw from your
+# Agent SDK credit pool, so knowing the per-workflow cost matters.
+#
+# Setup once:
+#   1. Copy log_claude_usage.py into your repo at .github/scripts/
+#   2. Decide where the log lives. Two reasonable patterns:
+#        (a) Commit it back to the repo at the end of each run (small overhead
+#            but you get historical data in git).
+#        (b) Upload as a workflow artifact and download/concat later.
+#      Below uses pattern (b), with a 30-day retention.
+
+name: Example Claude task with usage logging
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *'   # every day 08:00 UTC
+
+jobs:
+  claude-task:
+    runs-on: ubuntu-latest
+    env:
+      CLAUDE_HEADLESS_METER_LOG: ${{ github.workspace }}/agent-sdk-usage.jsonl
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run Claude task with usage logging
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "$PROMPT" \
+            --model claude-sonnet-4-6 \
+            --output-format json \
+            | python3 .github/scripts/log_claude_usage.py \
+                --service ci-${{ github.workflow }} \
+                --subservice ${{ github.job }} \
+                --model claude-sonnet-4-6 \
+                --quiet
+        env:
+          PROMPT: |
+            Summarize what changed in the last 7 days of commits to the main branch.
+
+      - name: Upload usage log as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-sdk-usage-${{ github.run_id }}
+          path: agent-sdk-usage.jsonl
+          retention-days: 30
+
+  # Periodically (e.g. once a week), run an aggregation job that downloads
+  # all usage artifacts from the last 7 days and runs the analysis.
+  # That job is left as an exercise: artifact download via `gh run download`
+  # or actions/download-artifact with a workflow_run trigger.
