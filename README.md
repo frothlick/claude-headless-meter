@@ -11,7 +11,13 @@ Three small Python tools to measure what your unattended Claude workloads actual
 
 The instinct is "I should run my timers less often." For most real workloads that does nothing. The right lever depends on whether your spend is driven by per-call overhead or per-item token volume, and you cannot tell which without measuring.
 
-This toolkit is the measurement. There's also a 3-minute interactive diagnostic at [wipf.com/headless-claude-billing-prep](https://www.wipf.com/headless-claude-billing-prep/) that classifies you into one of five profiles and recommends which lever to pull first.
+This toolkit is the measurement. There's also an in-browser check at [wipf.com/headless-claude-billing-prep](https://www.wipf.com/headless-claude-billing-prep/): drop your usage log in, it computes per-service cost and recommends which lever to pull first.
+
+## Example output
+
+![Example agent-sdk-usage-analysis.py output, anonymised: three services classified as volume-driven or frequency-driven, with a projected total of $126.60/month against the new credit caps](sample-output.png)
+
+Each service is classified **volume-driven** or **frequency-driven**, so you pull the right lever instead of guessing. The projected monthly total is compared against the new Agent SDK credit caps. (Service and host names anonymised.)
 
 ## What's in here
 
